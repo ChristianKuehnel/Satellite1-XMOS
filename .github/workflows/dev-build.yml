@@ -63,6 +63,9 @@ jobs:
           BASE="${BASE:-v0.0.0}"
           BASE="$(printf '%s' "$BASE" | sed -E 's/^v?([0-9]+)\.([0-9]+)\.([0-9]+).*$/v\1.\2.\3/')"
           VERSION="${BASE}-dev"
+          if [ "$GITHUB_REF_NAME" = "experiment/satellite1-unity-gain" ]; then
+            VERSION="$(cat firmware_version.txt)"
+          fi
           printf '%s\n' "$VERSION" > firmware_version.txt
 
           SHORT="$(git rev-parse --short HEAD)"
@@ -80,7 +83,12 @@ jobs:
 
       - name: Build
         run: |
-          docker run --rm -u $(id -u):$(id -g) -w /ws -v ${{ github.workspace }}:/ws ${XCORE_BUILDER} bash -l tools/ci/build_firmware.sh tools/ci/firmwares.txt
+          manifest=tools/ci/firmwares.txt
+          if [ "$GITHUB_REF_NAME" = "experiment/satellite1-unity-gain" ]; then
+            manifest=unity_gain_firmware.txt
+            grep '^satellite1_fixed[[:space:]]' tools/ci/firmwares.txt > "$manifest"
+          fi
+          docker run --rm -u $(id -u):$(id -g) -w /ws -v "${GITHUB_WORKSPACE}:/ws" "${XCORE_BUILDER}" bash -l tools/ci/build_firmware.sh "$manifest"
 
       - name: Generate checksums and stage assets
         run: |
@@ -122,6 +130,7 @@ jobs:
       DEV_BUILD_TAG: ${{ needs.build.outputs.build_tag }}
       DEV_BUILD_DATE: ${{ needs.build.outputs.build_date }}
       DEV_BUILD_BRANCH: ${{ needs.build.outputs.build_branch }}
+      DEV_PINNED_ONLY: ${{ github.ref_name != 'develop' }}
       ASSETS_DIR: ${{ github.workspace }}/assets
       GH_PAGES_BRANCH: "gh-pages"
     steps:

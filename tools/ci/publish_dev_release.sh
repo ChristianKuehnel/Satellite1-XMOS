@@ -211,6 +211,11 @@ fi
 PINNED_URL="$(api GET "/releases/tags/$PINNED_TAG" | jq -r '.html_url')"
 echo ">> Pinned release: $PINNED_URL"
 
+# Experimental branch builds have permanent URLs without replacing dev-latest.
+if [ "${DEV_PINNED_ONLY:-false}" = "true" ]; then
+    exit 0
+fi
+
 # ---------------------------------------------------------------------------
 # 2) Rolling dev-latest pre-release
 # ---------------------------------------------------------------------------
